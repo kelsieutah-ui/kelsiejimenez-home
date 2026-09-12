@@ -59,7 +59,7 @@
   .hero{position:relative;min-height:min(78vh,760px);display:grid;align-items:end;color:#fff;overflow:hidden;background:#3a4738}
   .hero video,.hero .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
   .hero .poster{background:url("poster-desktop.jpg") center 40%/cover no-repeat}
-  .hero video{opacity:0;transition:opacity 1.2s ease}
+  .hero video{opacity:0;transition:opacity 1.6s ease}
   .hero video.ready{opacity:1}
   .hero .scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(20,24,20,.72) 0%,rgba(20,24,20,.32) 45%,rgba(20,24,20,.12) 100%)}
   .hero .wrap{position:relative;padding-block:clamp(48px,7vw,88px)}
@@ -174,7 +174,7 @@
 
 <section class="hero" id="top">
   <div class="poster" aria-hidden="true"></div>
-  <video id="heroVideo" muted loop playsinline autoplay preload="auto" poster="poster-desktop.jpg" aria-hidden="true"></video>
+  <video id="heroVideo" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
   <div class="scrim" aria-hidden="true"></div>
   <div class="wrap">
     <p class="label">Pleasant Grove · Utah County</p>
@@ -291,14 +291,16 @@
   (function(){
     var v = document.getElementById('heroVideo');
     if (!v) return;
-    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var conn = navigator.connection;
     if (conn && (conn.saveData || /2g/.test(conn.effectiveType||''))) return;
     var mobile = window.matchMedia('(max-width: 640px)').matches;
-    v.poster = mobile ? 'poster-mobile.jpg' : 'poster-desktop.jpg';
     v.src = mobile ? 'hero-mobile.mp4' : 'hero-desktop.mp4';
-    v.addEventListener('playing', function(){ v.classList.add('ready'); }, {once:true});
+    // Fade in only once the first third of a second has actually played, so buffering never shows.
+    var shown = false;
+    function reveal(){ if (shown) return; shown = true; v.classList.add('ready'); }
+    v.addEventListener('timeupdate', function(){ if (v.currentTime > 0.35 && !v.paused) reveal(); });
+    v.addEventListener('canplaythrough', function(){ if (!v.paused) setTimeout(reveal, 400); }, {once:true});
     var p = v.play(); if (p && p.catch) p.catch(function(){});
   })();
 </script>
